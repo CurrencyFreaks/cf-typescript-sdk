@@ -1,0 +1,48 @@
+{
+  "name": "@currencyfreaks/sdk",
+  "version": "1.0.0",
+  "description": "Official TypeScript SDK for the CurrencyFreaks exchange rates API.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "reference.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "currencyfreaks",
+    "currency",
+    "exchange-rates",
+    "forex",
+    "currency-converter",
+    "crypto",
+    "api",
+    "sdk",
+    "typescript",
+    "javascript"
+  ],
+  "author": "CurrencyFreaks <support@currencyfreaks.com>",
+  "license": "ISC",
+  "homepage": "https://github.com/CurrencyFreaks/cf-typescript-sdk#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CurrencyFreaks/cf-typescript-sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/CurrencyFreaks/cf-typescript-sdk/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
