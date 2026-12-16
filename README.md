@@ -1,300 +1,163 @@
-# CurrencyFreaks TypeScript Library
+# CurrencyFreaks Node.js SDK
 
-[![fern shield](https://img.shields.io/badge/%F0%9F%8C%BF-Built%20with%20Fern-brightgreen)](https://buildwithfern.com?utm_source=github&utm_medium=github&utm_campaign=readme&utm_source=Currencyfreaks%2FTypeScript)
-[![npm shield](https://img.shields.io/npm/v/@currencyfreaks/sdk)](https://www.npmjs.com/package/@currencyfreaks/sdk)
+[![npm](https://img.shields.io/npm/v/@currencyfreaks/sdk)](https://www.npmjs.com/package/@currencyfreaks/sdk)
 
-The CurrencyFreaks TypeScript library provides convenient access to the CurrencyFreaks APIs from TypeScript.
+The official Node.js / TypeScript SDK for the [CurrencyFreaks API](https://currencyfreaks.com): latest and historical exchange rates for 1000+ fiat currencies, cryptocurrencies and metals, plus currency conversion, time series, fluctuation, OHLC, average rates and IP to currency.
 
-## Table of Contents
+- Every request and response is typed
+- Works in Node.js 18+ with ESM or CommonJS, and has no runtime dependencies
+- Retries, timeouts and typed errors come built in
+- Includes the free [Open Rates API](https://currencyfreaks.com/open-rates-api)
 
-- [Installation](#installation)
-- [Reference](#reference)
-- [Usage](#usage)
-- [Environments](#environments)
-- [Request and Response Types](#request-and-response-types)
-- [Exception Handling](#exception-handling)
-- [Advanced](#advanced)
-  - [Additional Headers](#additional-headers)
-  - [Additional Query String Parameters](#additional-query-string-parameters)
-  - [Retries](#retries)
-  - [Timeouts](#timeouts)
-  - [Aborting Requests](#aborting-requests)
-  - [Access Raw Response Data](#access-raw-response-data)
-  - [Logging](#logging)
-  - [Custom Fetch](#custom-fetch)
-  - [Runtime Compatibility](#runtime-compatibility)
-- [Contributing](#contributing)
-
-## Installation
+## Install
 
 ```sh
 npm install @currencyfreaks/sdk
 ```
 
-Node.js 18 or later.
+## Quick start
 
-## Reference
+Sign up at [currencyfreaks.com](https://currencyfreaks.com/signup) to get an API key, then:
 
-A full reference for this library is available [here](./reference.md).
-
-## Usage
-
-Instantiate and use the client with the following:
-
-```typescript
+```ts
 import { CurrencyfreaksApiClient } from "@currencyfreaks/sdk";
 
 const client = new CurrencyfreaksApiClient();
-await client.getLatestRates({
-    apikey: "YOUR_API_KEY",
-    base: "EUR"
-});
+const apikey = process.env.CURRENCYFREAKS_API_KEY!;
+
+const latest = await client.getLatestRates({ apikey, symbols: ["EUR", "GBP", "PKR"] });
+console.log(latest.rates); // { EUR: '0.932662', GBP: '0.782197', PKR: '276.028723' }
+
+const conversion = await client.convertLatest({ apikey, from: "USD", to: "PKR", amount: 100 });
+console.log(conversion.convertedAmount); // 27602.872
 ```
 
-> **API key.** Sign up at https://currencyfreaks.com/signup to get your API key, and pass it as `apikey` on each call. `getOpenRates`, `getSupportedCurrencies`, `getCurrencySymbols` and `getHistoricalDataLimits` need no key. Keep the key on the server: do not ship it in browser or mobile code.
+Pass the API key as `apikey` on each call. The client holds no key. Keep the key on your server, and never ship it in browser or mobile code.
 
-## Environments
+## Methods
 
-This SDK allows you to configure different environments for API requests.
+| Method | What it returns | API key |
+|---|---|---|
+| `getLatestRates({ apikey, base?, symbols? })` | Latest rates of all currencies, or only `symbols` | yes |
+| `getHistoricalRates({ apikey, date, base?, symbols? })` | Rates on a past date | yes |
+| `getTimeSeries({ apikey, startDate, endDate?, base?, symbols? })` | Daily rates between two dates (up to 1 year) | yes |
+| `getOhlcRates({ apikey, date, base?, symbols? })` | Open, high, low and close on a date | yes |
+| `getFluctuation({ apikey, startDate, endDate?, base?, symbols? })` | Start rate, end rate and change between two dates | yes |
+| `getAverageRates({ apikey, startDate, endDate?, base?, symbols?, period? })` | Average, min and max rate per `month`, `quarter`, `year` or `total` | yes |
+| `convertLatest({ apikey, from, to, amount? })` | An amount converted at the latest rate | yes |
+| `convertHistorical({ apikey, date, from, to, amount? })` | An amount converted at a past date's rate | yes |
+| `convertToIpCurrency({ apikey, from, ip?, amount? })` | An amount converted to the currency of an IP address (the caller's IP if `ip` is left out) | yes |
+| `getSupportedCurrencies()` | Every currency with its name, country, status and date range | no |
+| `getCurrencySymbols()` | Currency code to name | no |
+| `getHistoricalDataLimits()` | The first and last date with data for each currency | no |
+| `getOpenRates({ base?, date? })` | Free daily reference rates from the Open Rates API | no |
 
-```typescript
-import { CurrencyfreaksApiClient, CurrencyfreaksApiEnvironment } from "@currencyfreaks/sdk";
+- `base` defaults to USD. `symbols` takes an array (`["EUR", "GBP"]`) or a comma-separated string (`"EUR,GBP"`).
+- Dates are `YYYY-MM-DD` strings in UTC.
+- Some endpoints and parameters need a higher plan. A call your plan does not cover throws `PaymentRequiredError`.
 
-const client = new CurrencyfreaksApiClient({
-    environment: CurrencyfreaksApiEnvironment.Production,
-});
+[reference.md](./reference.md) documents every method, parameter and response type.
+
+## Rates are strings
+
+Rates and amounts from `api.currencyfreaks.com` are decimal strings such as `"276.0373896666667"`, so no precision is lost. Convert them when you need numbers:
+
+```ts
+const pkr = Number(latest.rates.PKR);
 ```
 
-## Request and Response Types
+Use a decimal library such as `decimal.js` for money math. The Open Rates API returns plain numbers.
 
-The SDK exports all request and response types as TypeScript interfaces. Simply import them with the
-following namespace:
+## More examples
 
-```typescript
+```ts
+// Rates on a past date, with EUR as the base
+const past = await client.getHistoricalRates({ apikey, date: "2026-12-01", base: "EUR", symbols: "USD,GBP" });
+
+// Daily rates for a week
+const series = await client.getTimeSeries({ apikey, startDate: "2026-12-01", endDate: "2026-12-07", symbols: "PKR" });
+for (const day of series.historicalRatesList) console.log(day.date, day.rates.PKR);
+
+// Monthly average, min and max
+const avg = await client.getAverageRates({ apikey, startDate: "2026-09-01", endDate: "2026-11-30", symbols: "PKR", period: "month" });
+console.log(avg.averageRatesList[0].rates.PKR); // { averageRate: "...", minRate: "...", maxRate: "...", days: 30 }
+
+// The visitor's local currency from their IP
+const local = await client.convertToIpCurrency({ apikey, from: "USD", ip: "85.214.132.117", amount: 10 });
+console.log(local.to, local.convertedAmount); // EUR 9.3266
+
+// Free Open Rates API
+const open = await client.getOpenRates({ base: "EUR" });
+console.log(open.date, open.rates.USD);
+```
+
+## Types
+
+All request and response types live under the `CurrencyfreaksApi` namespace:
+
+```ts
 import { CurrencyfreaksApi } from "@currencyfreaks/sdk";
 
-const request: CurrencyfreaksApi.GetLatestRatesRequest = {
-    ...
-};
+const request: CurrencyfreaksApi.GetLatestRatesRequest = { apikey, symbols: ["EUR"] };
+const response: CurrencyfreaksApi.LatestRatesResponse = await client.getLatestRates(request);
 ```
 
-## Exception Handling
+## Errors
 
-When the API returns a non-success status code (4xx or 5xx response), a subclass of the following error
-will be thrown.
+An error response from the API throws a subclass of `CurrencyfreaksApiError`. `body` holds the API's error object.
 
-```typescript
-import { CurrencyfreaksApiError } from "@currencyfreaks/sdk";
+```ts
+import { CurrencyfreaksApi, CurrencyfreaksApiError, CurrencyfreaksApiTimeoutError } from "@currencyfreaks/sdk";
 
 try {
-    await client.getLatestRates(...);
-} catch (err) {
-    if (err instanceof CurrencyfreaksApiError) {
-        console.log(err.statusCode);
-        console.log(err.message);
-        console.log(err.body);
-        console.log(err.rawResponse);
+    await client.getLatestRates({ apikey, symbols: "EUR" });
+} catch (error) {
+    if (error instanceof CurrencyfreaksApi.UnauthorizedError) {
+        console.log("Check your API key");
+    } else if (error instanceof CurrencyfreaksApi.PaymentRequiredError) {
+        console.log("Your plan does not include this endpoint");
+    } else if (error instanceof CurrencyfreaksApiTimeoutError) {
+        console.log("Request timed out");
+    } else if (error instanceof CurrencyfreaksApiError) {
+        console.log(error.statusCode, error.body);
     }
 }
 ```
 
-## Advanced
+| Status | Error class | Typical cause |
+|---|---|---|
+| 400 | `BadRequestError` | Missing API key, wrong date format, invalid IP, a range longer than allowed |
+| 401 | `UnauthorizedError` | Invalid API key |
+| 402 | `PaymentRequiredError` | The endpoint or parameter needs a higher plan |
+| 404 | `NotFoundError` | Unknown currency, or no data for that date |
+| 429 | `TooManyRequestsError` | Rate limit or request quota reached |
+| other | `CurrencyfreaksApiError` | Any other error status, including 5xx |
 
-### Additional Headers
+Network failures and aborted requests also throw `CurrencyfreaksApiError`. Timeouts throw `CurrencyfreaksApiTimeoutError`.
 
-If you would like to send additional headers as part of the request, use the `headers` request option.
+## Retries and timeouts
 
-```typescript
-import { CurrencyfreaksApiClient } from "@currencyfreaks/sdk";
-
-const client = new CurrencyfreaksApiClient({
-    ...
-    headers: {
-        'X-Custom-Header': 'custom value'
-    }
-});
-
-const response = await client.getLatestRates(..., {
-    headers: {
-        'X-Custom-Header': 'custom value'
-    }
-});
-```
-
-### Additional Query String Parameters
-
-If you would like to send additional query string parameters as part of the request, use the `queryParams` request option.
-
-```typescript
-const response = await client.getLatestRates(..., {
-    queryParams: {
-        'customQueryParamKey': 'custom query param value'
-    }
-});
-```
-
-### Retries
-
-The SDK is instrumented with automatic retries with exponential backoff. A request will be retried as long
-as the request is deemed retryable and the number of retry attempts has not grown larger than the configured
-retry limit (default: 2).
-
-A request is deemed retryable when any of the following HTTP status codes is returned:
-
-- [408](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/408) (Timeout)
-- [429](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429) (Too Many Requests)
-- [5XX](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#server_error_responses) (All server errors, including 500)
-
-
-Use the `maxRetries` request option to configure this behavior.
-
-```typescript
-const response = await client.getLatestRates(..., {
-    maxRetries: 0 // override maxRetries at the request level
-});
-```
-
-### Timeouts
-
-The SDK defaults to a 60 second timeout. Use the `timeoutInSeconds` option to configure this behavior.
-
-```typescript
-const response = await client.getLatestRates(..., {
-    timeoutInSeconds: 30 // override timeout to 30s
-});
-```
-
-### Aborting Requests
-
-The SDK allows users to abort requests at any point by passing in an abort signal.
-
-```typescript
-const controller = new AbortController();
-const response = await client.getLatestRates(..., {
-    abortSignal: controller.signal
-});
-controller.abort(); // aborts the request
-```
-
-### Access Raw Response Data
-
-The SDK provides access to raw response data, including headers, through the `.withRawResponse()` method.
-The `.withRawResponse()` method returns a promise that results to an object with a `data` and a `rawResponse` property.
-
-```typescript
-const { data, rawResponse } = await client.getLatestRates(...).withRawResponse();
-
-console.log(data);
-console.log(rawResponse.headers.get('X-My-Header'));
-```
-
-### Logging
-
-The SDK supports logging. You can configure the logger by passing in a `logging` object to the client options.
-
-```typescript
-import { CurrencyfreaksApiClient, logging } from "@currencyfreaks/sdk";
-
-const client = new CurrencyfreaksApiClient({
-    ...
-    logging: {
-        level: logging.LogLevel.Debug, // defaults to logging.LogLevel.Info
-        logger: new logging.ConsoleLogger(), // defaults to ConsoleLogger
-        silent: false, // defaults to true, set to false to enable logging
-    }
-});
-```
-The `logging` object can have the following properties:
-- `level`: The log level to use. Defaults to `logging.LogLevel.Info`.
-- `logger`: The logger to use. Defaults to a `logging.ConsoleLogger`.
-- `silent`: Whether to silence the logger. Defaults to `true`.
-
-The `level` property can be one of the following values:
-- `logging.LogLevel.Debug`
-- `logging.LogLevel.Info`
-- `logging.LogLevel.Warn`
-- `logging.LogLevel.Error`
-
-To provide a custom logger, you can pass in an object that implements the `logging.ILogger` interface.
-
-<details>
-<summary>Custom logger examples</summary>
-
-Here's an example using the popular `winston` logging library.
-```ts
-import { logging } from "@currencyfreaks/sdk";
-import winston from 'winston';
-
-const winstonLogger = winston.createLogger({...});
-
-const logger: logging.ILogger = {
-    debug: (msg, ...args) => winstonLogger.debug(msg, ...args),
-    info: (msg, ...args) => winstonLogger.info(msg, ...args),
-    warn: (msg, ...args) => winstonLogger.warn(msg, ...args),
-    error: (msg, ...args) => winstonLogger.error(msg, ...args),
-};
-```
-
-Here's an example using the popular `pino` logging library.
+Requests that fail with 408, 429 or 5xx are retried twice with exponential backoff. Requests time out after 60 seconds. You can change either for the whole client or for one call:
 
 ```ts
-import { logging } from "@currencyfreaks/sdk";
-import pino from 'pino';
+const client = new CurrencyfreaksApiClient({ maxRetries: 0, timeoutInSeconds: 10 });
 
-const pinoLogger = pino({...});
-
-const logger: logging.ILogger = {
-  debug: (msg, ...args) => pinoLogger.debug(args, msg),
-  info: (msg, ...args) => pinoLogger.info(args, msg),
-  warn: (msg, ...args) => pinoLogger.warn(args, msg),
-  error: (msg, ...args) => pinoLogger.error(args, msg),
-};
-```
-</details>
-
-
-### Custom Fetch
-
-The SDK provides a low-level `fetch` method for making custom HTTP requests while still
-benefiting from SDK-level configuration like retries, timeouts, and logging.
-This is useful for calling API endpoints not yet supported in the SDK.
-
-```typescript
-const response = await client.fetch("/v2.0/rates/latest?apikey=YOUR_API_KEY&symbols=PKR", {
-    method: "GET",
-}, {
-    timeoutInSeconds: 30,
-    maxRetries: 3,
-    headers: {
-        "X-Custom-Header": "custom-value",
-    },
-});
-
-const data = await response.json();
+await client.getLatestRates({ apikey }, { maxRetries: 3, timeoutInSeconds: 30 });
 ```
 
-### Runtime Compatibility
+To cancel a request, pass `abortSignal` in the same options object.
 
+## Raw response
 
-The SDK works in the following runtimes:
+```ts
+const { data, rawResponse } = await client.getLatestRates({ apikey }).withRawResponse();
+console.log(rawResponse.status, rawResponse.headers.get("content-type"));
+```
 
+## Links
 
+- [API documentation](https://currencyfreaks.com/documentation)
+- [Get an API key](https://currencyfreaks.com/signup)
+- [Python SDK](https://github.com/CurrencyFreaks/cf-python-sdk)
 
-- Node.js 18+
-- Vercel
-- Cloudflare Workers
-- Deno v1.25+
-- Bun 1.0+
-- React Native
-
-
-
-## Contributing
-
-While we value open-source contributions to this SDK, this library is generated programmatically.
-Additions made directly to this library would have to be moved over to our generation code,
-otherwise they would be overwritten upon the next generated release. Feel free to open a PR as
-a proof of concept, but know that we will not be able to merge it as-is. We suggest opening
-an issue first to discuss with us!
-
-On the other hand, contributions to the README are always very welcome!
+This SDK is generated with [Fern](https://buildwithfern.com) from the CurrencyFreaks OpenAPI spec. Please report problems as [issues](https://github.com/CurrencyFreaks/cf-typescript-sdk/issues). Do not open pull requests that change the generated code, because the next generation overwrites it.
