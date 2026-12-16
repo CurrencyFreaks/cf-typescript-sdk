@@ -29,7 +29,7 @@ Returns the latest exchange rates of all supported currencies, or only the curre
 
 ```typescript
 await client.getLatestRates({
-    apikey: "apikey",
+    apikey: "YOUR_API_KEY",
     base: "EUR"
 });
 
@@ -97,7 +97,7 @@ Converts an amount from one currency to another using the latest rate.
 
 ```typescript
 await client.convertLatest({
-    apikey: "apikey",
+    apikey: "YOUR_API_KEY",
     from: "USD",
     to: "PKR"
 });
@@ -166,7 +166,7 @@ Returns the exchange rates of one past date. Major fiat currencies go back to 19
 
 ```typescript
 await client.getHistoricalRates({
-    apikey: "apikey",
+    apikey: "YOUR_API_KEY",
     date: "2026-08-20",
     base: "EUR"
 });
@@ -235,7 +235,7 @@ Converts an amount from one currency to another using the rate of a past date.
 
 ```typescript
 await client.convertHistorical({
-    apikey: "apikey",
+    apikey: "YOUR_API_KEY",
     date: "2026-08-20",
     from: "USD",
     to: "PKR"
@@ -305,7 +305,7 @@ Returns the daily historical rates of every day between `startDate` and `endDate
 
 ```typescript
 await client.getTimeSeries({
-    apikey: "apikey",
+    apikey: "YOUR_API_KEY",
     startDate: "2026-07-01",
     endDate: "2026-07-07",
     base: "EUR"
@@ -375,7 +375,7 @@ Returns the open, high, low and close rate of each currency for one finished day
 
 ```typescript
 await client.getOhlcRates({
-    apikey: "apikey",
+    apikey: "YOUR_API_KEY",
     date: "2026-11-27",
     base: "EUR"
 });
@@ -444,7 +444,7 @@ Returns the start rate, end rate, absolute change and percentage change of each 
 
 ```typescript
 await client.getFluctuation({
-    apikey: "apikey",
+    apikey: "YOUR_API_KEY",
     startDate: "2026-07-01",
     endDate: "2026-07-07",
     base: "EUR"
@@ -514,7 +514,7 @@ Returns the average, minimum and maximum daily rate of each currency between two
 
 ```typescript
 await client.getAverageRates({
-    apikey: "apikey",
+    apikey: "YOUR_API_KEY",
     startDate: "2026-09-01",
     endDate: "2026-07-07",
     base: "EUR"
@@ -584,7 +584,7 @@ Finds the country of an IPv4 or IPv6 address and converts an amount from `from` 
 
 ```typescript
 await client.convertToIpCurrency({
-    apikey: "apikey",
+    apikey: "YOUR_API_KEY",
     from: "USD",
     ip: "182.186.18.9"
 });
