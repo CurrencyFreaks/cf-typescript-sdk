@@ -46,7 +46,7 @@ import { CurrencyfreaksApiClient } from "@currencyfreaks/sdk";
 
 const client = new CurrencyfreaksApiClient();
 await client.getLatestRates({
-    apikey: "apikey",
+    apikey: "YOUR_API_KEY",
     base: "EUR"
 });
 ```
@@ -58,7 +58,7 @@ await client.getLatestRates({
 This SDK allows you to configure different environments for API requests.
 
 ```typescript
-import { CurrencyfreaksApiClient, CurrencyfreaksApiEnvironment } from "CurrencyfreaksApi";
+import { CurrencyfreaksApiClient, CurrencyfreaksApiEnvironment } from "@currencyfreaks/sdk";
 
 const client = new CurrencyfreaksApiClient({
     environment: CurrencyfreaksApiEnvironment.Production,
@@ -71,7 +71,7 @@ The SDK exports all request and response types as TypeScript interfaces. Simply 
 following namespace:
 
 ```typescript
-import { CurrencyfreaksApi } from "CurrencyfreaksApi";
+import { CurrencyfreaksApi } from "@currencyfreaks/sdk";
 
 const request: CurrencyfreaksApi.GetLatestRatesRequest = {
     ...
@@ -84,7 +84,7 @@ When the API returns a non-success status code (4xx or 5xx response), a subclass
 will be thrown.
 
 ```typescript
-import { CurrencyfreaksApiError } from "CurrencyfreaksApi";
+import { CurrencyfreaksApiError } from "@currencyfreaks/sdk";
 
 try {
     await client.getLatestRates(...);
@@ -105,7 +105,7 @@ try {
 If you would like to send additional headers as part of the request, use the `headers` request option.
 
 ```typescript
-import { CurrencyfreaksApiClient } from "CurrencyfreaksApi";
+import { CurrencyfreaksApiClient } from "@currencyfreaks/sdk";
 
 const client = new CurrencyfreaksApiClient({
     ...
@@ -193,7 +193,7 @@ console.log(rawResponse.headers.get('X-My-Header'));
 The SDK supports logging. You can configure the logger by passing in a `logging` object to the client options.
 
 ```typescript
-import { CurrencyfreaksApiClient, logging } from "CurrencyfreaksApi";
+import { CurrencyfreaksApiClient, logging } from "@currencyfreaks/sdk";
 
 const client = new CurrencyfreaksApiClient({
     ...
@@ -222,7 +222,7 @@ To provide a custom logger, you can pass in an object that implements the `loggi
 
 Here's an example using the popular `winston` logging library.
 ```ts
-import { logging } from "CurrencyfreaksApi";
+import { logging } from "@currencyfreaks/sdk";
 import winston from 'winston';
 
 const winstonLogger = winston.createLogger({...});
@@ -238,7 +238,7 @@ const logger: logging.ILogger = {
 Here's an example using the popular `pino` logging library.
 
 ```ts
-import { logging } from "CurrencyfreaksApi";
+import { logging } from "@currencyfreaks/sdk";
 import pino from 'pino';
 
 const pinoLogger = pino({...});
@@ -256,11 +256,11 @@ const logger: logging.ILogger = {
 ### Custom Fetch
 
 The SDK provides a low-level `fetch` method for making custom HTTP requests while still
-benefiting from SDK-level configuration like authentication, retries, timeouts, and logging.
+benefiting from SDK-level configuration like retries, timeouts, and logging.
 This is useful for calling API endpoints not yet supported in the SDK.
 
 ```typescript
-const response = await client.fetch("/v1/custom/endpoint", {
+const response = await client.fetch("/v2.0/rates/latest?apikey=YOUR_API_KEY&symbols=PKR", {
     method: "GET",
 }, {
     timeoutInSeconds: 30,
